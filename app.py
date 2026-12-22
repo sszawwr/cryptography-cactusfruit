@@ -1,13 +1,15 @@
+
 import streamlit as st
 import tensorflow as tf
 import numpy as np
 import hashlib
 import io
-import os
+import json
 
 from PIL import Image
 from Crypto.Cipher import AES
 from Crypto.Random import get_random_bytes
+from huggingface_hub import hf_hub_download
 from tensorflow.keras.applications.densenet import preprocess_input
 
 st.set_page_config(
@@ -16,7 +18,9 @@ st.set_page_config(
     layout="wide"
 )
 
-MODEL_PATH = "best_cactus_densenet201_balanced.keras"
+# Konfigurasi model Hugging Face
+MODEL_REPO = "sszawwr/cactusfruit-cryptography"
+MODEL_FILE = "best_cactus_densenet201_balanced.keras"
 
 CLASS_NAMES = [
     "Cactus fruit 1",
@@ -26,14 +30,24 @@ CLASS_NAMES = [
 
 @st.cache_resource
 def load_model():
-    return tf.keras.models.load_model(MODEL_PATH)
+    model_path = hf_hub_download(
+        repo_id=MODEL_REPO,
+        filename=MODEL_FILE
+    )
+    return tf.keras.models.load_model(model_path)
+
+# Inisialisasi session
+if "crypto_data" not in st.session_state:
+    st.session_state.crypto_data = None
 
 st.title("🔐 Cactus Fruit Cryptography")
-st.write("Secure Image Encryption and Classification")
+st.caption("AES-256-GCM | SHA-256 | DenseNet201")
 st.divider()
 
+st.subheader("1. Upload gambar")
+
 uploaded_file = st.file_uploader(
-    "Upload gambar Cactus Fruit",
+    "Pilih gambar Cactus Fruit",
     type=["jpg", "jpeg", "png"]
 )
 
@@ -41,72 +55,144 @@ if uploaded_file:
     original_data = uploaded_file.getvalue()
     image = Image.open(io.BytesIO(original_data)).convert("RGB")
 
-    st.subheader("Gambar asli")
-    st.image(image, width=300)
+    st.image(image, caption="Gambar asli", width=300)
 
-    if st.button("Enkripsi dan Klasifikasi", type="primary"):
-        try:
-            key = get_random_bytes(32)
+    st.divider()
+    st.subheader("2. Enkripsi gambar")
 
-            cipher = AES.new(key, AES.MODE_GCM)
-            ciphertext, tag = cipher.encrypt_and_digest(original_data)
+    if st.button("Enkripsi dengan AES-256-GCM"):
+        key = get_random_bytes(32)
+        cipher = AES.new(key, AES.MODE_GCM)
 
-            decipher = AES.new(
-                key, AES.MODE_GCM, nonce=cipher.nonce
-            )
-            decrypted_data = decipher.decrypt_and_verify(
-                ciphertext, tag
-            )
+        ciphertext, tag = cipher.encrypt_and_digest(
+            original_data
+        )
 
-            hash_original = hashlib.sha256(original_data).hexdigest()
-            hash_decrypted = hashlib.sha256(decrypted_data).hexdigest()
+        st.session_state.crypto_data = {
+            "key": key,
+            "nonce": cipher.nonce,
+            "tag": tag,
+            "ciphertext": ciphertext,
+            "original_hash": hashlib.sha256(
+                original_data
+            ).hexdigest()
+        }
 
-            restored = Image.open(
-                io.BytesIO(decrypted_data)
-            ).convert("RGB")
+        st.success("Enkripsi berhasil!")
 
-            img = restored.resize((224, 224))
-            arr = np.array(img, dtype=np.float32)
-            arr = np.expand_dims(arr, axis=0)
-            arr = preprocess_input(arr)
+    data = st.session_state.crypto_data
 
-            model = load_model()
-            prediction = model.predict(arr, verbose=0)
+    if data:
+        st.write("Ciphertext berbeda:", data["ciphertext"] != original_data)
+        st.write("Ukuran ciphertext:", len(data["ciphertext"]), "byte")
 
-            predicted_class = CLASS_NAMES[np.argmax(prediction)]
-            confidence = float(np.max(prediction)) * 100
+        st.download_button(
+            "Download ciphertext",
+            data=data["nonce"] + data["tag"] + data["ciphertext"],
+            file_name="encrypted_cactus.bin",
+            mime="application/octet-stream"
+        )
 
-            st.success("Enkripsi dan dekripsi berhasil!")
+        # Kunci disimpan terpisah dari ciphertext
+        key_info = {
+            "key": data["key"].hex(),
+            "nonce": data["nonce"].hex(),
+            "tag": data["tag"].hex()
+        }
 
-            st.subheader("Hasil Kriptografi")
-            st.write("Ciphertext berbeda:", ciphertext != original_data)
-            st.write("Dekripsi berhasil:", decrypted_data == original_data)
-            st.write("SHA-256 cocok:", hash_original == hash_decrypted)
-            st.write("SHA-256:", hash_original)
+        st.download_button(
+            "Download kunci dan metadata AES",
+            data=json.dumps(key_info, indent=4),
+            file_name="aes_key_metadata.json",
+            mime="application/json"
+        )
 
-            st.subheader("Hasil Klasifikasi")
-            st.success(f"Prediksi: {predicted_class}")
-            st.metric("Confidence", f"{confidence:.2f}%")
+        st.warning(
+            "Simpan file kunci dengan aman. "
+            "Jangan membagikannya bersama ciphertext."
+        )
 
-            st.download_button(
-                "Download gambar terenkripsi",
-                data=cipher.nonce + tag + ciphertext,
-                file_name="encrypted_cactus.bin",
-                mime="application/octet-stream"
-            )
+        st.divider()
+        st.subheader("3. Dekripsi dan verifikasi SHA-256")
 
-            st.download_button(
-                "Download gambar hasil dekripsi",
-                data=decrypted_data,
-                file_name="decrypted_cactus.png",
-                mime="image/png"
-            )
+        if st.button("Dekripsi dan Verifikasi"):
+            try:
+                decipher = AES.new(
+                    data["key"],
+                    AES.MODE_GCM,
+                    nonce=data["nonce"]
+                )
 
-            st.info(
-                "Kunci AES dibuat secara acak untuk setiap proses. "
-                "Simpan kunci dan nonce secara aman jika ingin "
-                "melakukan dekripsi kembali di luar sesi ini."
-            )
+                decrypted_data = decipher.decrypt_and_verify(
+                    data["ciphertext"],
+                    data["tag"]
+                )
 
-        except Exception as e:
-            st.error(f"Terjadi kesalahan: {e}")
+                hash_decrypted = hashlib.sha256(
+                    decrypted_data
+                ).hexdigest()
+
+                hash_match = (
+                    data["original_hash"] == hash_decrypted
+                )
+
+                st.success("Dekripsi berhasil!")
+                st.write("SHA-256 cocok:", hash_match)
+                st.code(hash_decrypted)
+
+                restored = Image.open(
+                    io.BytesIO(decrypted_data)
+                ).convert("RGB")
+
+                st.image(
+                    restored,
+                    caption="Gambar hasil dekripsi",
+                    width=300
+                )
+
+                st.download_button(
+                    "Download gambar hasil dekripsi",
+                    data=decrypted_data,
+                    file_name="decrypted_cactus.png",
+                    mime="image/png"
+                )
+
+                st.divider()
+                st.subheader("4. Klasifikasi DenseNet201")
+
+                with st.spinner("Memuat model dan melakukan prediksi..."):
+                    img = restored.resize((224, 224))
+                    arr = np.array(img, dtype=np.float32)
+                    arr = np.expand_dims(arr, axis=0)
+                    arr = preprocess_input(arr)
+
+                    model = load_model()
+                    prediction = model.predict(
+                        arr, verbose=0
+                    )
+
+                predicted_class = CLASS_NAMES[
+                    np.argmax(prediction)
+                ]
+
+                confidence = float(
+                    np.max(prediction)
+                ) * 100
+
+                st.success(
+                    f"Hasil klasifikasi: {predicted_class}"
+                )
+
+                st.metric(
+                    "Confidence",
+                    f"{confidence:.2f}%"
+                )
+
+            except ValueError:
+                st.error(
+                    "Dekripsi gagal! Integritas ciphertext "
+                    "tidak valid."
+                )
+            except Exception as e:
+                st.error(f"Terjadi kesalahan: {e}")
+
