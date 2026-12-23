@@ -936,13 +936,13 @@ else:
     """), unsafe_allow_html=True)
 
 
+
 # =========================================================
 # 9. FOOTER
 # =========================================================
 
 st.markdown(textwrap.dedent("""
 <div class="footer">
-
     <div style="font-size:30px;margin-bottom:12px;">
         🌵 🔐 🍈
     </div>
@@ -962,6 +962,5 @@ st.markdown(textwrap.dedent("""
     <div style="margin-top:15px;font-size:11px;">
         ✨ Secure. Verify. Classify. ✨
     </div>
-
 </div>
 """), unsafe_allow_html=True)
