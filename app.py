@@ -937,30 +937,11 @@ else:
 
 
 
+
 # =========================================================
 # 9. FOOTER
 # =========================================================
 
-st.markdown(textwrap.dedent("""
-<div class="footer">
-    <div style="font-size:30px;margin-bottom:12px;">
-        🌵 🔐 🍈
-    </div>
-
-    <div class="footer-title">
-        CACTUS FRUIT CRYPTOGRAPHY
-    </div>
-
-    <div style="margin-top:8px;">
-        Securing Images · Protecting Integrity · Empowering AI
-    </div>
-
-    <div style="margin-top:12px;color:#65dafa;">
-        AES-256-GCM &nbsp; | &nbsp; SHA-256 &nbsp; | &nbsp; DenseNet201
-    </div>
-
-    <div style="margin-top:15px;font-size:11px;">
-        ✨ Secure. Verify. Classify. ✨
-    </div>
-</div>
-"""), unsafe_allow_html=True)
+st.markdown("""
+<div class="footer"><div style="font-size:30px;margin-bottom:12px;">🌵 🔐 🍈</div><div class="footer-title">CACTUS FRUIT CRYPTOGRAPHY</div><div style="margin-top:8px;">Securing Images · Protecting Integrity · Empowering AI</div><div style="margin-top:12px;color:#65dafa;">AES-256-GCM &nbsp; | &nbsp; SHA-256 &nbsp; | &nbsp; DenseNet201</div><div style="margin-top:15px;font-size:11px;">✨ Secure. Verify. Classify. ✨</div></div>
+""", unsafe_allow_html=True)
