@@ -354,30 +354,26 @@ if "decryption_result" not in st.session_state:
     st.session_state.decryption_result = None
 
 
+
 # =========================================================
 # 5. HERO HEADER
 # =========================================================
 
 st.markdown(textwrap.dedent("""
 <div class="hero">
-
     <div class="hero-tag">
         ✦ SMART SECURITY & IMAGE INTELLIGENCE ✦
     </div>
-
     <h1>🔐 Cactus Fruit Cryptography 🌵</h1>
-
     <div class="hero-desc">
         Protect your images. Verify their integrity.
         Discover the power of intelligent classification.
         <br>
         An integrated image security and recognition system.
     </div>
-
     <div class="hero-decoration">
         🌵 &nbsp; 🍈 &nbsp; ✨ &nbsp; 🔐
     </div>
-
     <div style="margin-top:15px;">
         <span style="background:#173e65;padding:9px 13px;border-radius:9px;color:#80dcff;font-size:11px;font-weight:700;">
             🔒 AES-256-GCM
@@ -391,9 +387,9 @@ st.markdown(textwrap.dedent("""
             🧠 DenseNet201
         </span>
     </div>
-
 </div>
 """), unsafe_allow_html=True)
+
 
 
 # =========================================================
